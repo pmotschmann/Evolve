@@ -1,0 +1,50 @@
+name: Build Evolve (analytics)
+
+on:
+  push:
+    branches:
+      - analytics
+  pull_request:
+    branches:
+      - analytics
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evolve-analytics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out analytics branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build game and wiki
+        run: npm run build
+
+      - name: Assemble site artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -r *.html *.ico LICENSE evolve lib font strings wiki dist/
+
+      - name: Upload built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: evolve-analytics-site
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
