@@ -18,6 +18,364 @@
     <script src="https://unpkg.com/sortablejs@1.10.2/Sortable.min.js" integrity="sha384-6qM1TfKo1alBw3Uw9AWXnaY5h0G3ScEjxtUm4TwRJm7HRmDX8UfiDleTAEEg5vIe" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/chart.js@3.8.2/dist/chart.min.js" integrity="sha384-z7c1KnSCkMpfoib43Lq1v2pokQC8cdqBWmH2qiyH2KkmNv60hACtZUjoCEkp1Y08" crossorigin="anonymous"></script>
     <script src="lib/lz-string.min.js"></script>
+
+    <!-- Scroll & Layout Protection -->
+    <style>
+        html, body {
+            overflow-y: auto !important;
+            height: auto !important;
+        }
+
+        #resources {
+            max-height: calc(100vh - 4.5rem) !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            padding-right: 4px;
+        }
+
+        #autoScriptContainer,
+        div[id*="script" i][id*="container" i],
+        div[id*="auto" i][id*="container" i] {
+            max-height: 55vh !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            margin-top: 6px;
+            padding-right: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        #resources::-webkit-scrollbar,
+        #autoScriptContainer::-webkit-scrollbar {
+            width: 6px;
+        }
+        #resources::-webkit-scrollbar-thumb,
+        #autoScriptContainer::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+    </style>
+
+    <!-- Live Mod Loader (Vue-Safe Hide/Pause + Single-Click Toggle + Bulletproof Kill-Switch) -->
+    <script>
+        (() => {
+            "use strict";
+
+            const getState = (key, def) => {
+                try {
+                    const val = JSON.parse(window.localStorage.getItem(key));
+                    return val === null ? def : val;
+                } catch {
+                    return def;
+                }
+            };
+            const setState = (key, val) => {
+                window.localStorage.setItem(key, JSON.stringify(val));
+            };
+
+            let autoEnabled = getState("mod_enable_automation", true);
+            let speedEnabled = getState("mod_enable_speed", true);
+            let menuVisible = getState("mod_menu_visible", true);
+            let savedSpeed = getState("customSpeed", 1);
+
+            let autoLoaded = false;
+            let autoFetching = false;
+            let autoBtn = null;
+
+            // Direct hardware kill switch: flips the script's master toggle inside the DOM
+            const applyMasterKillSwitch = (enable) => {
+                const masterCheckbox = document.querySelector("#masterScriptToggle, input[id*='masterScriptToggle' i]");
+                if (masterCheckbox && masterCheckbox.checked !== enable) {
+                    masterCheckbox.checked = enable;
+                    masterCheckbox.dispatchEvent(new Event("change", { bubbles: true }));
+                    masterCheckbox.dispatchEvent(new Event("input", { bubbles: true }));
+                    masterCheckbox.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+                }
+
+                // If global settings object exists in window, flip it directly
+                try {
+                    if (window.evolveAutomation && typeof window.evolveAutomation === "object") {
+                        if (window.evolveAutomation.settings) {
+                            window.evolveAutomation.settings.masterScriptToggle = enable;
+                        }
+                    }
+                } catch (e) {}
+            };
+
+            // Anti-scroll snap guard
+            const origScrollTo = window.scrollTo;
+            window.scrollTo = function(x, y) {
+                if (typeof x === "object" && x !== null) {
+                    if (x.top === 0 && window.scrollY > 15) return;
+                } else if ((x === 0 && y === 0) && window.scrollY > 15) {
+                    return;
+                }
+                return origScrollTo.apply(this, arguments);
+            };
+
+            const origScroll = window.scroll;
+            window.scroll = function(x, y) {
+                if (typeof x === "object" && x !== null) {
+                    if (x.top === 0 && window.scrollY > 15) return;
+                } else if ((x === 0 && y === 0) && window.scrollY > 15) {
+                    return;
+                }
+                return origScroll.apply(this, arguments);
+            };
+
+            const origScrollIntoView = Element.prototype.scrollIntoView;
+            Element.prototype.scrollIntoView = function(...args) {
+                if (
+                    this.closest("#topBar") ||
+                    this.closest("#resources") ||
+                    this.id === "versionLog" ||
+                    this.id === "header"
+                ) {
+                    return;
+                }
+                return origScrollIntoView.apply(this, args);
+            };
+
+            const origFocus = HTMLElement.prototype.focus;
+            HTMLElement.prototype.focus = function(options) {
+                const safeOptions = Object.assign({}, options, { preventScroll: true });
+                return origFocus.call(this, safeOptions);
+            };
+
+            // Hide/Show automation side controls
+            const hideStyle = document.createElement("style");
+            hideStyle.id = "mod-hide-automation-style";
+            hideStyle.textContent = `
+                #autoScriptContainer,
+                [id^="script_"],
+                [class*="script_"],
+                #s-quick-prestige-options {
+                    display: none !important;
+                }
+            `;
+
+            const syncAutomationMasterSwitch = (enable) => {
+                applyMasterKillSwitch(enable);
+
+                if (!enable) {
+                    const activeTab = document.querySelector(".b-tabs .tabs li.is-active");
+                    if (activeTab && /auto/i.test(activeTab.textContent)) {
+                        const firstTab = document.querySelector('.b-tabs .tabs li a');
+                        if (firstTab) firstTab.click();
+                    }
+                }
+            };
+
+            const updateAutoButton = () => {
+                if (!autoBtn) return;
+                if (autoFetching) {
+                    autoBtn.textContent = "Auto:...";
+                    autoBtn.style.opacity = "0.7";
+                } else {
+                    autoBtn.textContent = `Auto:${autoEnabled ? "ON" : "OFF"}`;
+                    autoBtn.style.opacity = autoEnabled ? "1" : "0.55";
+                }
+            };
+
+            const setAutomationLive = (enable) => {
+                if (autoFetching) return;
+                autoEnabled = enable;
+                setState("mod_enable_automation", enable);
+
+                if (!enable) {
+                    if (!hideStyle.parentNode) document.head.appendChild(hideStyle);
+                    syncAutomationMasterSwitch(false);
+                    updateAutoButton();
+                    return;
+                }
+
+                if (hideStyle.parentNode) hideStyle.parentNode.removeChild(hideStyle);
+
+                if (autoLoaded) {
+                    syncAutomationMasterSwitch(true);
+                    updateAutoButton();
+                    return;
+                }
+
+                autoFetching = true;
+                updateAutoButton();
+                fetch("https://cdn.jsdelivr.net/gh/vollch/Evolve-Automation@master/evolve_automation.user.js?v=" + Date.now())
+                    .then(r => r.text())
+                    .then(code => {
+                        const s = document.createElement("script");
+                        s.id = "evolve-automation-script";
+                        s.textContent = code.replace(/^\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==/, "");
+
+                        document.head.appendChild(s);
+                        autoLoaded = true;
+                        autoFetching = false;
+
+                        // Give script 400ms to mount its UI checkboxes, then set correct state
+                        setTimeout(() => {
+                            syncAutomationMasterSwitch(autoEnabled);
+                            if (!autoEnabled) {
+                                if (!hideStyle.parentNode) document.head.appendChild(hideStyle);
+                            }
+                        }, 400);
+
+                        updateAutoButton();
+                    })
+                    .catch(() => {
+                        autoFetching = false;
+                        autoEnabled = false;
+                        setState("mod_enable_automation", false);
+                        updateAutoButton();
+                    });
+            };
+
+            // Speed Multiplier Setup
+            let speedReady = false;
+            let fromScript = false;
+            let vueMethod = null;
+            let speedSpan = null;
+
+            const oldPost = Worker.prototype.postMessage;
+            Worker.prototype.postMessage = function(...args) {
+                const activeMultiplier = (speedEnabled && speedReady) ? savedSpeed : 1;
+                if (args[0] && args[0].period) {
+                    args[0].period = args[0].period / activeMultiplier;
+                }
+                oldPost.apply(this, args);
+                if (fromScript) {
+                    setTimeout(() => {
+                        if (vueMethod) vueMethod.pause();
+                    }, 0);
+                    fromScript = false;
+                }
+            };
+
+            const applySpeedWorker = () => {
+                if (vueMethod && !vueMethod._data.s.pause) {
+                    fromScript = true;
+                    vueMethod.pause();
+                }
+            };
+
+            const updateSpeedUI = () => {
+                if (!speedSpan) return;
+                speedSpan.style.display = speedEnabled ? "" : "none";
+                speedSpan.textContent = `speed ×${savedSpeed}`;
+            };
+
+            const setSpeedLive = (enable) => {
+                speedEnabled = enable;
+                setState("mod_enable_speed", enable);
+                updateSpeedUI();
+                applySpeedWorker();
+            };
+
+            // Periodic watchdog to keep masterScriptToggle in sync
+            setInterval(() => {
+                if (autoLoaded) {
+                    const masterCheckbox = document.querySelector("#masterScriptToggle, input[id*='masterScriptToggle' i]");
+                    if (masterCheckbox && masterCheckbox.checked !== autoEnabled) {
+                        applyMasterKillSwitch(autoEnabled);
+                    }
+                }
+            }, 1000);
+
+            // Boot sequence
+            const bootTimer = setInterval(() => {
+                const versionLog = document.getElementById("versionLog");
+                const topBar = document.querySelector("#topBar");
+                const mainTab = document.querySelector(".b-tabs .tabs ul");
+                if (!versionLog || !topBar || !topBar.__vue__ || !mainTab) return;
+                clearInterval(bootTimer);
+
+                vueMethod = topBar.__vue__;
+
+                if (autoEnabled) {
+                    setAutomationLive(true);
+                }
+
+                setTimeout(() => {
+                    speedSpan = document.createElement("span");
+                    speedSpan.id = "customSpeed";
+                    speedSpan.className = "version";
+                    speedSpan.style.cursor = "pointer";
+                    speedSpan.style.marginRight = "0.75rem";
+                    speedSpan.addEventListener("click", () => {
+                        const input = prompt("Multiply default game speed by:", savedSpeed);
+                        if (input === null) return;
+                        savedSpeed = Math.max(Number(input) || 1, 1);
+                        setState("customSpeed", savedSpeed);
+                        updateSpeedUI();
+                        applySpeedWorker();
+                    });
+
+                    versionLog.parentNode.insertBefore(speedSpan, versionLog);
+                    speedReady = true;
+                    updateSpeedUI();
+                    if (speedEnabled) applySpeedWorker();
+                }, 500);
+
+                const wrapper = document.createElement("span");
+                wrapper.id = "mod-top-bar-wrapper";
+                wrapper.className = "version";
+                wrapper.style.marginRight = "0.75rem";
+                wrapper.style.display = "inline-flex";
+                wrapper.style.alignItems = "center";
+                wrapper.style.gap = "6px";
+
+                const menuItems = document.createElement("span");
+                menuItems.style.display = menuVisible ? "inline-flex" : "none";
+                menuItems.style.gap = "6px";
+
+                autoBtn = document.createElement("span");
+                autoBtn.style.cursor = "pointer";
+                autoBtn.style.textDecoration = "underline";
+                updateAutoButton();
+                autoBtn.addEventListener("click", () => {
+                    setAutomationLive(!autoEnabled);
+                });
+
+                const speedBtn = document.createElement("span");
+                speedBtn.style.cursor = "pointer";
+                speedBtn.style.textDecoration = "underline";
+                const refreshSpeedLabel = () => {
+                    speedBtn.textContent = `Speed:${speedEnabled ? "ON" : "OFF"}`;
+                    speedBtn.style.opacity = speedEnabled ? "1" : "0.55";
+                };
+                refreshSpeedLabel();
+                speedBtn.addEventListener("click", () => {
+                    setSpeedLive(!speedEnabled);
+                    refreshSpeedLabel();
+                });
+
+                const toggleMenuBtn = document.createElement("span");
+                toggleMenuBtn.style.cursor = "pointer";
+                toggleMenuBtn.title = "Show/Hide Mod Menu (Alt+M)";
+                const refreshMenuVis = () => {
+                    menuItems.style.display = menuVisible ? "inline-flex" : "none";
+                    toggleMenuBtn.textContent = menuVisible ? "[Hide Mods]" : "[Mods]";
+                };
+                refreshMenuVis();
+                toggleMenuBtn.addEventListener("click", () => {
+                    menuVisible = !menuVisible;
+                    setState("mod_menu_visible", menuVisible);
+                    refreshMenuVis();
+                });
+
+                window.addEventListener("keydown", (e) => {
+                    if (e.altKey && e.key.toLowerCase() === "m") {
+                        e.preventDefault();
+                        toggleMenuBtn.click();
+                    }
+                });
+
+                menuItems.appendChild(autoBtn);
+                menuItems.appendChild(speedBtn);
+                wrapper.appendChild(menuItems);
+                wrapper.appendChild(toggleMenuBtn);
+                versionLog.parentNode.insertBefore(wrapper, versionLog);
+            }, 200);
+        })();
+    </script>
+
     <script src="evolve/main.js" type="module"></script>
 </head>
 <body>
@@ -41,14 +399,10 @@
             border: 5px solid #fff;
             border-color: #fff transparent #fff transparent;
             animation: lds-dual-ring 1.2s linear infinite;
-            }
-            @keyframes lds-dual-ring {
-            0% {
-                transform: rotate(0deg);
-            }
-            100% {
-                transform: rotate(360deg);
-            }
+        }
+        @keyframes lds-dual-ring {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
     <div class="loading"><div class="lds-dual-ring"></div></div>

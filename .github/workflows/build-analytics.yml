@@ -1,0 +1,73 @@
+name: Build and deploy Evolve (analytics)
+
+on:
+  push:
+    branches:
+      - analytics
+  pull_request:
+    branches:
+      - analytics
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evolve-analytics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out analytics branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Use the runner's Node.js version
+        # The repository has a direct "node" dependency that otherwise shadows
+        # the Node.js version selected by setup-node inside npm scripts.
+        run: rm -f node_modules/.bin/node
+
+      - name: Show Node.js version
+        run: node --version
+
+      - name: Build game and wiki
+        run: npm run build
+
+      - name: Assemble site artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -r *.html *.ico LICENSE evolve lib font strings wiki dist/
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/analytics'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy analytics branch to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
