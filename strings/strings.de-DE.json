@@ -2788,7 +2788,7 @@
   "tech_sensor_logs_effect": "Analysieren Sie die Daten des Tau-Ceti-Sensors",
   "tech_sensor_logs_result": "Sensorprotokolle deuten darauf hin, dass das Tau-Ceti-System zwei gute Kandidaten für eine extrasolare Kolonie enthält. Sie verfügen jedoch derzeit nicht über die Technologie, um dies in einem vernünftigen Zeitrahmen zu erreichen.",
   "tech_dronewar": "Drohnenkrieg",
-  "tech_dronewar_effect": "Die Kosten für die Entsendung von Soldaten zur Invasion %0 sind zu hoch. Bereite stattdessen eine Roboterarmee unter dem Kommando der Titan-KI vor, um den Zwergplaneten zu sichern.",
+  "tech_dronewar_effect": "Die Kosten für die Entsendung von Soldaten zur Invasion %0 sind zu hoch. Bereite stattdessen eine Roboterarmee unter dem Kommando der %1-KI vor, um den Zwergplaneten zu sichern.",
   "tech_drone_tank": "KI-Drohnen-Panzer",
   "tech_drone_tank_effect": "Entwerfe Tanks, die von deiner KI gesteuert werden.",
   "tech_electrolysis": "Elektrolyse",

@@ -2415,7 +2415,7 @@
   "tech_sensor_logs_effect": "Analyze the Tau Ceti Sensor Data",
   "tech_sensor_logs_result": "Sensor logs indicate the Tau Ceti system contains a good candidate planet for an extrasolar colony, you don't however currently possess technology to reach there in any reasonable time frame.",
   "tech_dronewar": "Drone Warfare",
-  "tech_dronewar_effect": "The cost to send soldiers to invade %0 is too high, instead prepare a robot army commanded the by Titan AI to secure the dwarf planet.",
+  "tech_dronewar_effect": "The cost to send soldiers to invade %0 is too high, instead prepare a robot army commanded by the %1 AI to secure the dwarf planet.",
   "tech_drone_tank": "AI Drone Tanks",
   "tech_drone_tank_effect": "Design tanks to be controled by your AI.",
   "tech_electrolysis": "Electrolysis",

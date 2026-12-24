@@ -2795,7 +2795,7 @@
     "tech_sensor_logs_effect": "Analizzare i dati del sensore di Tau Ceti.",
     "tech_sensor_logs_result": "I registri dei sensori indicano che il sistema di Tau Ceti contiene due buoni pianeti candidati per una colonia extrasolare. Tuttavia, al momento non disponete della tecnologia necessaria per raggiungerli in tempi ragionevoli.",
     "tech_dronewar": "Guerra con i droni",
-    "tech_dronewar_effect": "Il costo dell'invio di soldati per invadere %0 è troppo alto. Prepara invece un esercito di robot comandati dall'IA Titan per mettere in sicurezza il pianeta nano.",
+    "tech_dronewar_effect": "Il costo dell'invio di soldati per invadere %0 è troppo alto. Prepara invece un esercito di robot comandati dall'IA di %1 per mettere in sicurezza il pianeta nano.",
     "tech_drone_tank": "Carri armati AI Drone",
     "tech_drone_tank_effect": "Progettate carri armati che possano essere controllati dalla tua IA.",
     "tech_electrolysis": "Elettrolisi",
