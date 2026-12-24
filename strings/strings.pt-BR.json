@@ -2800,7 +2800,7 @@
   "tech_sensor_logs_effect": "Analisar os dados do sensor Tau Ceti.",
   "tech_sensor_logs_result": "Registros de sensores indicam que o sistema Tau Ceti contém dois bons planetas candidatos para uma colônia extrassolar. No entanto, você não possui atualmente tecnologia para chegar lá em um período de tempo razoável.",
   "tech_dronewar": "Guerra de Drones",
-  "tech_dronewar_effect": "O custo para enviar soldados para invadir %0 é muito alto. Em vez disso, prepare um exército de robôs comandado pela IA Titã para proteger o planeta anão.",
+  "tech_dronewar_effect": "O custo para enviar soldados para invadir %0 é muito alto. Em vez disso, prepare um exército de robôs comandado pela IA de %1 para proteger o planeta anão.",
   "tech_drone_tank": "Tanques Drones AI",
   "tech_drone_tank_effect": "Projete tanques para serem controlados pela sua IA.",
   "tech_electrolysis": "Eletrólise",
