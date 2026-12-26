@@ -1,4 +1,5 @@
 import { $ } from './dom.js';
+import { initMobilePanels } from './mobilePanels.js';
 import { global, tmp_vars, save, message_logs, message_filters, webWorker, writeSave } from './vars.js';
 import { loc, locales } from './locale.js';
 import { supplyMode } from './supply.js';
@@ -1308,6 +1309,15 @@ export function index(){
 
     // Settings Tab (header-class lets the mobile layout drop this tab from the top bar; it is
     // reached from the footer nav instead)
+    // Use the same destinations in mobile Settings and the desktop footer.
+    const externalLinks = `
+        <li><a href="wiki.html" target="_blank" rel="noopener">Wiki</a></li>
+        <li><a href="https://www.reddit.com/r/EvolveIdle/" target="_blank" rel="noopener">Reddit</a></li>
+        <li><a href="https://discord.gg/dcwdQEr" target="_blank" rel="noopener">Discord</a></li>
+        <li><a href="https://github.com/pmotschmann/Evolve" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://www.patreon.com/demagorddon" target="_blank" rel="noopener">Patreon</a></li>
+        <li><a href="https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=PTRJZBW9J662C&currency_code=USD&source=url" target="_blank" rel="noopener">Donate</a></li>
+    `;
     let settings = $(`<b-tab-item id="settings" class="settings sticky" header-class="mobileSettingsTab" :label="label('tab_settings')">
         <div class="theme">
             <span>{{ label('theme') }} </span>
@@ -1417,6 +1427,13 @@ export function index(){
         <b-switch class="setting" v-model="s.boring"><span class="settings10" aria-label="${loc('settings10')}">{{ label('boring') }}</span></b-switch>
         <b-switch class="setting" v-model="s.touch"><span class="settings16" aria-label="${loc('settings16')}">{{ label('touch') }}</span></b-switch>
         <b-switch class="setting" v-model="s.solarNames" @update:model-value="redrawNames"><span class="settings19" aria-label="${loc('settings19')}">{{ label('solar_names') }}</span></b-switch>
+        <nav class="mobileLinks" aria-label="${loc('mobile_links')}">
+            <strong>${loc('mobile_links')}</strong>
+            <ul>
+                ${externalLinks}
+                <li><a href="wiki.html#changelog" target="_blank" rel="noopener">${loc('wiki_menu_changelog')}</a></li>
+            </ul>
+        </nav>
         <div class="keyMappings">
             <div>${loc('key_mappings')}</div>
             <div class="keyMap"><span>${loc('multiplier',[10])}</span> <b-input v-model="s.keyMap.x10" id="x10Key"></b-input></div>
@@ -1535,6 +1552,9 @@ export function index(){
         $(this).addClass('is-active');
     });
 
+    // Wait for the game to finish mounting the resource and queue controls.
+    document.addEventListener('DOMContentLoaded',initMobilePanels,{once:true});
+
     // Bottom Bar
     $('body').append(`
         <div class="promoBar">
@@ -1548,16 +1568,11 @@ export function index(){
             <span class="right">
                 <h2 class="is-sr-only">External Links</h2>
                 <ul class="external-links">
-                    <li><a href="wiki.html" target="_blank">Wiki</a></li>
-                    <li><a href="https://www.reddit.com/r/EvolveIdle/" target="_blank">Reddit</a></li>
-                    <li><a href="https://discord.gg/dcwdQEr" target="_blank">Discord</a></li>
-                    <li><a href="https://github.com/pmotschmann/Evolve" target="_blank">GitHub</a></li>
-                    <li><a href="https://www.patreon.com/demagorddon" target="_blank">Patreon</a></li>
-                    <li><a href="https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=PTRJZBW9J662C&currency_code=USD&source=url" target="_blank">Donate</a></li>
+                    ${externalLinks}
                 </ul>
             </span>
             <span id="pauseFootSlot" class="footPause"></span>
-            <span class="version footVersion"><a href="wiki.html#changelog" target="_blank"></a></span>
+            <span class="version footVersion"><a role="presentation"></a></span>
         </div>
     `);
 
