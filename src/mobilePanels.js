@@ -1,5 +1,8 @@
 import { loc } from './locale.js';
 
+// Device-local like the panel heights, independent of the game save.
+export const panelPreferences = { separateHeights: true };
+
 // Keep each live panel mounted once, including its scroll position and game controls.
 export function initMobilePanels(){
     const main = document.getElementById('main');
@@ -7,6 +10,8 @@ export function initMobilePanels(){
     if (!main || !nav) return;
     const media = matchMedia('(max-width:48rem)');
     const key = 'evolve.mobile.pinned';
+    const prefs = Vue.reactive(panelPreferences);
+    const separateKey = key + '.separateHeights';
     const resources = document.createElement('div');
     resources.className = 'phoneResources';
     const race = document.getElementById('race');
@@ -15,13 +20,15 @@ export function initMobilePanels(){
     const tabs = name => nav.querySelector('[data-panel="'+name+'"]');
     let pinned = '';
     try {
+        prefs.separateHeights = localStorage.getItem(separateKey) !== 'false';
         const saved = localStorage.getItem(key);
         if (saved === 'resources' || saved === 'queue') pinned = saved;
     } catch (_) {}
     const icon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l-1 8 4 4v1H4v-1l4-4zM12 16v6"/></svg>';
     const active = () => nav.querySelector('.is-active').dataset.panel;
     // Store fractions of the space between the game bar and the message strip.
-    const sizes = {resources:0.5, queue:0.5};
+    const sizes = {resources:0.5, queue:0.5, shared:0.5};
+    const sizeSlot = () => prefs.separateHeights ? pinned : 'shared';
     const sizeKey = name => key + '.height.' + name;
     for (const name of Object.keys(sizes)) {
         try {
@@ -51,13 +58,20 @@ export function initMobilePanels(){
         // Keep the divider and some content reachable on short screens.
         min = Math.min(0.5,Math.max(0.2,128/available));
         max = Math.max(0.5,Math.min(0.75,1-165/available));
-        if (pinned) size(sizes[pinned]);
+        if (pinned) size(sizes[sizeSlot()]);
     }
     function saveSize(value) {
         size(value);
-        sizes[pinned] = fraction;
-        try { localStorage.setItem(sizeKey(pinned),String(fraction)); } catch (_) {}
+        const slot = sizeSlot();
+        sizes[slot] = fraction;
+        try { localStorage.setItem(sizeKey(slot),String(fraction)); } catch (_) {}
     }
+    Vue.watch(() => prefs.separateHeights, separate => {
+        try { localStorage.setItem(separateKey,String(separate)); } catch (_) {}
+        // Start shared mode at the current height without overwriting either preset.
+        if (!separate && pinned) saveSize(fraction);
+        else measure();
+    });
     function cycle() {
         const next = [0.5,1/3,0.25].find(v => clamp(v) < fraction - 0.01);
         saveSize(next || 0.5);
@@ -67,7 +81,7 @@ export function initMobilePanels(){
             if (!drag || drag.handle !== handle) return;
             drag = null;
             handle.classList.remove('dragging');
-            if (pinned) size(sizes[pinned]);
+            if (pinned) size(sizes[sizeSlot()]);
         };
         handle.addEventListener('pointerdown', e => {
             if (!e.isPrimary || e.button !== 0 || drag) return;

@@ -1,5 +1,5 @@
 import { $ } from './dom.js';
-import { initMobilePanels } from './mobilePanels.js';
+import { initMobilePanels, panelPreferences } from './mobilePanels.js';
 import { global, tmp_vars, save, message_logs, message_filters, webWorker, writeSave } from './vars.js';
 import { loc, locales } from './locale.js';
 import { supplyMode } from './supply.js';
@@ -60,7 +60,8 @@ export function mainVue(){
     vBind({
         el: '#mainColumn div.content',
         data: {
-            s: global.settings
+            s: global.settings,
+            panelPreferences
         },
         methods: {
             swapTab(tab){
@@ -1426,6 +1427,7 @@ export function index(){
         <b-switch class="setting" v-model="s.tabLoad" @update:model-value="toggleTabLoad"><span class="settings11" aria-label="${loc('settings11')}">{{ label('tabLoad') }}</span></b-switch>
         <b-switch class="setting" v-model="s.boring"><span class="settings10" aria-label="${loc('settings10')}">{{ label('boring') }}</span></b-switch>
         <b-switch class="setting" v-model="s.touch"><span class="settings16" aria-label="${loc('settings16')}">{{ label('touch') }}</span></b-switch>
+        <b-switch class="setting mobilePanelSizes" v-model="panelPreferences.separateHeights">{{ label('mobile_pin_separate') }}</b-switch>
         <b-switch class="setting" v-model="s.solarNames" @update:model-value="redrawNames"><span class="settings19" aria-label="${loc('settings19')}">{{ label('solar_names') }}</span></b-switch>
         <nav class="mobileLinks" aria-label="${loc('mobile_links')}">
             <strong>${loc('mobile_links')}</strong>

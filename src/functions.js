@@ -770,6 +770,12 @@ function dragQueue(){
     let el = $('#buildQueue .buildList')[0];
     if (el){
         Sortable.create(el,{
+            // A pinned queue shares its scroll area with the drag targets. Check at
+            // gesture start because pinning does not recreate the Sortable instance.
+            filter(e){
+                return !!el.closest('#sideQueue.isPinned') && !e.target.closest('.queued > span:first-child');
+            },
+            preventOnFilter: false,
             onEnd(e){
                 let order = global.queue.queue;
                 order.splice(e.newDraggableIndex, 0, order.splice(e.oldDraggableIndex, 1)[0]);

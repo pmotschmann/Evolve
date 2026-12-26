@@ -60,6 +60,7 @@
   "mobile_links": "Links",
   "mobile_pin": "Pin",
   "mobile_unpin": "Unpin",
+  "mobile_pin_separate": "Remember separate heights for pinned panels",
   "mobile_pin_swap": "Switch pinned panel to %0",
   "mobile_pin_height": "Pinned height %0. Drag to resize or tap to cycle sizes.",
   "mobile_msg_toggle": "Resize the message bar",
