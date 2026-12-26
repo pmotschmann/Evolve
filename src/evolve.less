@@ -8150,8 +8150,31 @@ div.jeffSigil {
         color: inherit;
     }
 
-    #main .isPinned .dockHead strong {
-        max-width: 36%;
+    #main .isPinned .dockHead strong, #main .dockSwap {
+        display: none;
+    }
+
+    #main .isPinned .dockSwap {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        min-height: 44px;
+        min-width: 44px;
+        max-width: 35%;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #main .dockSwap svg {
+        flex: none;
+    }
+
+    #main .dockSwap span {
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -8251,7 +8274,7 @@ div.jeffSigil {
         fill: currentColor;
     }
 
-    #main .dockToggle:active {
+    #main .dockToggle:active, #main .dockSwap:active {
         background: #8884;
     }
 

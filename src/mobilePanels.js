@@ -119,12 +119,34 @@ export function initMobilePanels(){
             button.querySelector('span').textContent = loc(selected ? 'mobile_unpin' : 'mobile_pin');
         }
     };
+    function setPinned(name){
+        const previous = pinned;
+        pinned = name;
+        try { localStorage.setItem(key,pinned); } catch (_) {}
+        // Keep the current game or settings tab in place. If the requested panel
+        // is already on top, exchange the two visible panels instead.
+        if (pinned && active() === pinned) tabs(previous || 'game').click();
+        else render();
+    }
     const headers = {};
     for (const [name,pane] of Object.entries(panels)) {
         const head = document.createElement('div');
         head.className = 'dockHead';
         head.innerHTML = '<strong></strong><button type="button" class="dockToggle">'+icon+'<span></span></button>';
         head.querySelector('strong').textContent = tabs(name).textContent;
+        const other = name === 'resources' ? 'queue' : 'resources';
+        const swap = document.createElement('button');
+        swap.type = 'button';
+        swap.className = 'dockSwap';
+        swap.innerHTML = '<span></span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>';
+        swap.querySelector('span').textContent = tabs(name).textContent;
+        swap.title = loc('mobile_pin_swap',[tabs(other).textContent]);
+        swap.setAttribute('aria-label',swap.title);
+        swap.addEventListener('click',() => {
+            setPinned(other);
+            headers[other].querySelector('.dockSwap').focus({preventScroll:true});
+        });
+        head.prepend(swap);
         const handle = document.createElement('button');
         handle.type = 'button';
         handle.className = 'dockGrip';
@@ -133,11 +155,7 @@ export function initMobilePanels(){
         head.append(handle);
         headers[name] = head;
         head.querySelector('.dockToggle').addEventListener('click',() => {
-            const previous = pinned;
-            pinned = name === previous ? '' : name;
-            try { localStorage.setItem(key,pinned); } catch (_) {}
-            if (pinned) tabs(previous || 'game').click();
-            else render();
+            setPinned(name === pinned ? '' : name);
         });
     }
     // Only wrap the live elements while the mobile layout is active. In particular,
