@@ -6990,14 +6990,15 @@ export function setAction(c_action,action,type,old,prediction){
     });
 }
 
-function runAction(c_action,action,type){
+function runAction(c_action,action,type,queueOnly=false){
+    const queueRequested = queueOnly || (global.settings.qKey && keyMap.q);
     if (c_action.id === 'spcdock-launch_ship'){
         c_action.action({isQueue: false});
     }
     else {
         switch (action){
             case 'tech':
-                if (!(global.settings.qKey && keyMap.q) && checkTechRequirements(type,false) && c_action.action({isQueue: false})){
+                if (!queueRequested && checkTechRequirements(type,false) && c_action.action({isQueue: false})){
                     gainTech(type);
                     if (c_action['post']){
                         callback_queue.set([c_action, 'post'], []);
@@ -7038,19 +7039,19 @@ function runAction(c_action,action,type){
                 break;
             default:
                 {
-                    let keyMult = c_action['no_multi'] ? 1 : keyMultiplier();
+                    let keyMult = queueOnly || c_action['no_multi'] ? 1 : keyMultiplier();
                     if (c_action['grant']){
                         keyMult = 1;
                     }
                     let grant = false;
                     let add_queue = false;
-                    let loopNum = global.settings.qKey && keyMap.q ? 1 : keyMult;
+                    let loopNum = queueRequested ? 1 : keyMult;
                     // Get razed count before running the action, so we can adjust the queue if the player rebuilds a ruin by hand.
                     let razedBefore = razedCount(c_action);
                     for (let i=0; i<loopNum; i++){
                         let res = false;
-                        if ((global.settings.qKey && keyMap.q) || (!(res = c_action.action({isQueue: false})))){
-                            if (res !== 0 && global.tech['queue'] && (keyMult === 1 || (global.settings.qKey && keyMap.q))){
+                        if (queueRequested || (!(res = c_action.action({isQueue: false})))){
+                            if (res !== 0 && global.tech['queue'] && (keyMult === 1 || queueRequested)){
                                 let used = 0;
                                 let buid_max = c_action['queue_complete'] ? c_action.queue_complete() : Number.MAX_SAFE_INTEGER;
                                 for (let j=0; j<global.queue.queue.length; j++){
@@ -7867,6 +7868,45 @@ function srDesc(c_action,old){
     return desc.replace("..",".");
 }
 
+function canTouchQueue(c_action,action,bulk){
+    if (action === 'tech'){
+        return global.tech.r_queue && !(c_action.no_queue && c_action.no_queue());
+    }
+    if (!global.tech.queue || ['evolution','genes','blood'].includes(action) || c_action.id === 'spcdock-launch_ship'){
+        return false;
+    }
+    return bulk || (c_action.queue_complete && c_action.queue_complete() > 0);
+}
+
+// Reuse the keyboard queue path, even if the item is affordable or the queue key is disabled.
+function queueFromTouch(c_action,action,type){
+    const research = action === 'tech';
+    const list = research ? global.r_queue : global.queue;
+    const quantity = () => list.queue.reduce((n,item) => n + (item.id === c_action.id ? item.q || 1 : 0), 0);
+    const before = quantity();
+    runAction(c_action,action,type,true);
+    const after = quantity();
+
+    // The research popover can disappear when the tech list is redrawn.
+    const note = document.createElement('div');
+    note.id = 'queueFeedback';
+    note.setAttribute('role','status');
+    if (after > before){
+        const name = list.queue.find(item => item.id === c_action.id).label;
+        note.textContent = loc('touch_queued',[name]) + (after > 1 ? ' (' + after + ')' : '');
+    }
+    else if (research && before){
+        note.textContent = loc('touch_already_queued');
+    }
+    else {
+        const used = list.queue.reduce((n,item) => n + (research ? 1 : Math.ceil(item.q / item.qs)),0);
+        note.textContent = loc(used >= list.max ? 'touch_queue_full' : 'touch_queue_limit');
+    }
+    document.getElementById(note.id)?.remove();
+    document.body.appendChild(note);
+    setTimeout(() => note.remove(),1350);
+}
+
 export function actionDesc(parent,c_action,obj,old,action,a_type,bres){
     clearElement(parent);
     var desc = typeof c_action.desc === 'string' ? c_action.desc : c_action.desc();
@@ -7897,6 +7937,12 @@ export function actionDesc(parent,c_action,obj,old,action,a_type,bres){
                     runAction(c_action,action,a_type);
                 }
             });
+        }
+        if (!old && canTouchQueue(c_action,action,bulk)){
+            const button = $('<button type="button" id="touchQueue" class="button is-dark touchButton"></button>');
+            button.text(loc('queue'));
+            button.on('click', () => queueFromTouch(c_action,action,a_type));
+            row.append(button);
         }
         parent.append(row);
     }

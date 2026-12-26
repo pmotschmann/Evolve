@@ -6257,10 +6257,28 @@ div.bigbang {
     }
 }
 
+#queueFeedback {
+    position: fixed;
+    z-index: 10000;
+    pointer-events: none;
+    top: 1.6rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 90vw;
+    padding: .45rem .9rem;
+    color: white;
+    background: #17505b;
+    border: 1px solid #8cced0;
+    border-radius: .5rem;
+    font-weight: bold;
+}
+
 .popper {
     pointer-events: none;
 
     .touchBuild {
+        flex-wrap: wrap;
         pointer-events: all;
         display: flex;
         justify-content: space-between;
@@ -7259,6 +7277,8 @@ div.jeffSigil {
 }
 
 // Mobile layout At narrow widths: stack columns, show one panel at a time via #mobileNav.
+#settings > .mobilePanelSizes,
+.mobileLinks,
 #mobileNav {
     display: none; // Hidden on desktop
 }
@@ -7275,7 +7295,7 @@ div.jeffSigil {
 @media only screen and (max-width: 48rem) {
 
     :root {
-        --mobile-footer-height: 2.4rem;
+        --mobile-footer-height: 1.75rem;
         --mobile-nav-height: 44px;
         --mobile-fixed-height: calc(var(--mobile-footer-height) + var(--mobile-nav-height));
     }
@@ -7311,16 +7331,12 @@ div.jeffSigil {
 
     .promoBar {
         bottom: 0; // stays at bottom
-        height: var(--mobile-footer-height); // two 1.2rem rows
-        flex-wrap: wrap;
-        align-content: center;
+        height: var(--mobile-footer-height);
+        flex-wrap: nowrap;
+        align-items: center;
 
         .right {
-            order: 1; // links first → top row
-            position: static;
-            width: 100%;
-            margin: 0;
-            text-align: center;
+            display: none;
         }
 
         .left {
@@ -8057,6 +8073,328 @@ div.jeffSigil {
         }
     }
 
+    // Mobile split view. Both panes share the same divider and message bar offset.
+    #mobileNav .mobile-nav-btn svg, #main .dockGrip {
+        display: none;
+    }
+
+    #mobileNav .pinnedTab {
+        position: relative;
+    }
+
+    #mobileNav .pinnedTab svg {
+        display: block;
+        position: absolute;
+        top: 1px;
+        left: ~"calc(50% - 6px)";
+        width: 12px;
+        height: 12px;
+    }
+
+    #main {
+        --dock-top: 1.2rem;
+        --dock-bottom: ~"calc(var(--mobile-fixed-height) + var(--mMsg))";
+        --dock-space: ~"calc(100dvh - var(--dock-top) - var(--dock-bottom))";
+        --dock-mid: ~"calc(var(--dock-top) + var(--dock-space) * (1 - var(--dock-fraction, .5)))";
+    }
+
+    #main .leftColumn {
+        display: contents !important;
+    }
+
+    #main .leftColumn .phonePane {
+        position: fixed;
+        left: .75rem;
+        right: .75rem;
+        top: var(--dock-top);
+        bottom: var(--dock-bottom);
+        overflow: hidden;
+        display: none !important;
+        flex-direction: column;
+    }
+
+    #main .leftColumn .phonePane.isUpper, #main .leftColumn .phonePane.isPinned {
+        display: flex !important;
+    }
+
+    #main.hasPin .leftColumn .isUpper {
+        bottom: ~"calc(100dvh - var(--dock-mid))";
+    }
+
+    #main.hasPin .leftColumn .isPinned {
+        top: var(--dock-mid);
+        border-top: 2px solid currentColor;
+    }
+
+    #main .dockHead {
+        position: relative;
+        display: flex;
+        flex: none;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 44px;
+        border-bottom: 1px solid #8886;
+        margin-bottom: .25rem;
+        padding-left: .35rem;
+    }
+
+    #main .dockBody {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    #main .dockHead strong {
+        color: inherit;
+    }
+
+    #main .isPinned .dockHead strong, #main .dockSwap {
+        display: none;
+    }
+
+    #main .isPinned .dockSwap {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        min-height: 44px;
+        min-width: 44px;
+        max-width: 35%;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #main .dockSwap svg {
+        flex: none;
+    }
+
+    #main .dockSwap span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    #main .isPinned .dockGrip {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        top: 0;
+        bottom: 0;
+        width: ~"min(28%,116px)";
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        color: inherit;
+        opacity: .8;
+        cursor: ns-resize;
+        touch-action: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #main .dockGrip > * {
+        pointer-events: none;
+    }
+
+    #main .dockGrip span, #main .dockGrip.dragging svg {
+        display: none;
+    }
+
+    #main .dockGrip.dragging span {
+        display: block;
+        font: bold 1rem sans-serif;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #main .dockGrip.dragging {
+        background: #8883;
+        border-radius: 6px;
+        opacity: 1;
+    }
+
+    #main .isPinned {
+        container-type: size;
+    }
+
+    // In compact view let the log follow the queue in the same scrolling area.
+    @container (max-height:225px) {
+        #main #sideQueue.isPinned .dockBody {
+            display: block;
+        }
+
+        #main #sideQueue.isPinned #buildQueue {
+            height: auto;
+            min-height: 0;
+            max-height: none;
+            overflow: visible;
+        }
+
+        #main #sideQueue.isPinned #msgQueue {
+            height: auto;
+            min-height: 0;
+            overflow: visible;
+        }
+
+        #main .leftColumn .isPinned #resources {
+            min-height: 0;
+        }
+
+    }
+
+    #main .dockToggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .35rem;
+        min-width: 5.6rem;
+        min-height: 44px;
+        background: transparent;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #main .dockToggle svg {
+        transform: rotate(40deg);
+    }
+
+    #main .dockToggle[aria-pressed=true] svg {
+        transform: none;
+        fill: currentColor;
+    }
+
+    #main .dockToggle:active, #main .dockSwap:active {
+        background: #8884;
+    }
+
+    #main .leftColumn .phonePane #race {
+        display: flex !important;
+        flex: none;
+        margin: 0;
+    }
+
+    #main .leftColumn .phonePane #resources {
+        display: block !important;
+        height: auto !important;
+        min-height: 4rem;
+        flex: 1 1 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        margin: 0;
+        padding-top: 0;
+    }
+
+    #main #sideQueue #buildQueue {
+        margin-top: 0;
+        flex: 0 1 auto;
+        min-height: 4rem;
+        max-height: 55%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #main #sideQueue #msgQueue {
+        flex: 1 1 0;
+        min-height: 4rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        resize: none;
+    }
+
+    #main #sideQueue #pauseBanner {
+        flex: none;
+    }
+
+    #main.hasPin #mainColumn {
+        position: fixed;
+        top: var(--dock-top);
+        bottom: ~"calc(100dvh - var(--dock-mid))";
+        left: .75rem;
+        right: .75rem;
+        width: auto !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    #main.hasPin #mainColumn > .content, #main.hasPin #mainTabs {
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+    }
+
+    #main.hasPin #mainTabs {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #main.hasPin #mainTabs > nav.tabs {
+        flex: none;
+        margin: 0;
+    }
+
+    #main.hasPin #mainTabs > .tab-content {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: auto !important;
+        overscroll-behavior: contain;
+        padding-bottom: .5rem;
+    }
+
+    #main.hasPin #mainColumn #mainTabs :is(#settings,#evolution,.resTabs > section,.govTabs2 > section) {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    // Keep outbound links out of the narrow strip next to the bottom navigation.
+    #settings .mobileLinks {
+        display: block;
+        margin: 1rem 0;
+
+        strong {
+            color: inherit;
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin: .5rem 0;
+            gap: .5rem;
+            list-style: none;
+        }
+
+        li {
+            margin: 0;
+        }
+
+        li:last-child {
+            grid-column: ~"1 / -1";
+        }
+
+        a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid currentColor;
+            border-radius: .25rem;
+            min-height: 44px;
+        }
+    }
+
     // Stack Settings controls into mobile form rows.
     #main.mobile-panel-settings #settings {
         padding: .25rem .25rem 1rem;
@@ -8381,6 +8719,21 @@ div.jeffSigil {
         min-height: 44px;
         padding-top: 0.55rem;
         padding-bottom: 0.55rem;
+    }
+
+    #popper .touchBuild {
+        gap: .35rem;
+
+        .touchButton {
+            min-height: 44px;
+            padding: 0 .55rem;
+            margin: 0;
+            white-space: normal;
+        }
+
+        .touchButton5 {
+            min-width: 44px;
+        }
     }
 
     // The "construct" button injected into action popovers when touch mode is on
