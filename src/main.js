@@ -11752,7 +11752,10 @@ function midLoop(){
             global.space.swarm_control.s_max = global.space.swarm_control.count * actions.space.spc_sun.swarm_control.support();
         }
 
-        if (global.arpa['sequence'] && global.arpa.sequence.on && gene_sequence){
+        // fastLoop charges Knowledge for the full offline step. Replay each funded mid-loop
+        // tick so a genome or mutation can finish and the next cycle gets the remaining ticks.
+        const sequenceTicks = global.arpa['sequence'] && global.arpa.sequence.on && gene_sequence ? midSteps() : 0;
+        for (let tick = 0; tick < sequenceTicks; tick++){
             let labs = sequenceLabs();
             global.arpa.sequence.labs = labs;
             global.arpa.sequence.time -= global.arpa.sequence.boost ? labs * 2 : labs;
@@ -12802,7 +12805,7 @@ function longLoop(){
             surfaceEcosystem();
         }
         if (support_on['genetics_lab'] && global.tech['science'] >= 9){
-            global.resource.Genes.amount += hugeAdjust(support_on['genetics_lab']) * 0.2;
+            global.resource.Genes.amount += hugeAdjust(support_on['genetics_lab']) * 0.2 * dayStep();
         }
 
         if (global.civic.govern.rev > 0){
